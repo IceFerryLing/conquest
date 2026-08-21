@@ -655,7 +655,6 @@ contains
        matLSLSL(spin) = allocate_temp_matrix(Lrange,0)
        mat_top(spin) = allocate_temp_matrix(Srange,0)
        mat_bottom(spin) = allocate_temp_matrix(Srange,0)
-       call my_barrier
        call matrix_product(matLS(spin), matL(spin), matLSL(spin), &
                            mult(LS_L_LSL))
        call matrix_product(matLSL(spin), matLS(spin), matLSLSL(spin), &
@@ -671,10 +670,12 @@ contains
             write(io_lun, '(4x,a,i1,") is  ",f16.6)') &
             trim(prefix)//" S.top (spin=", spin, c1(spin)
        call matrix_sum(zero, mat_bottom(spin), one, matL(spin))
-       c2(spin) = matrix_product_trace(matS(spin_SF), mat_bottom(spin))
-       if (inode == ionode .and. iprint_DM + min_layer >= 2) &
-            write(io_lun, '(4x,a,i1,") is    ",f16.6)') &
-            trim(prefix)//" N_e (spin=", spin, c2(spin)
+       if (iprint_DM + min_layer >= 2) then
+          c2(spin) = matrix_product_trace(matS(spin_SF), mat_bottom(spin))
+          if (inode == ionode) &
+               write(io_lun, '(4x,a,i1,") is    ",f16.6)') &
+               trim(prefix)//" N_e (spin=", spin, c2(spin)
+       end if
        call matrix_sum(one, mat_bottom(spin), -one, matLSL(spin))
        c2(spin) = matrix_product_trace(matS(spin_SF), mat_bottom(spin))
        if (abs(c2(spin))>1e-15_double) then
@@ -687,7 +688,6 @@ contains
             write(io_lun, '(4x,a,i1,") are ",3f16.6)') &
             trim(prefix)//" c, c1, c2 (spin=", spin, cn(spin), c1(spin), c2(spin)
        ! Shorten LSL and LSLSL to range L
-       call matrix_scale(zero, matRhoNew(spin))
        call matrix_sum(zero, matRhoNew(spin), -one, matLSLSL(spin))
        call matrix_sum(one, matRhoNew(spin), one + cn(spin), matLSL(spin))
        if(cn(spin) < half) then
@@ -721,11 +721,13 @@ contains
        if (inode == ionode .and. iprint_DM + min_layer >= 3) &
             write(io_lun, '(4x,a,i1,") is ",f16.6)') &
             trim(prefix)//" energy (spin=", spin, energy(spin)
-       call matrix_sum(zero, mat_top(spin), one, matRhoNew(spin))
-       c1(spin) = matrix_product_trace(mat_top(spin), matS(spin_SF))
-       if (inode == ionode .and. iprint_DM + min_layer >= 3) &
-            write(io_lun, '(4x,a,i1,") is ",f16.6)') &
-            trim(prefix)//" N_e(2) (spin=", spin, c1(spin)
+       if (iprint_DM + min_layer >= 3) then
+          call matrix_sum(zero, mat_top(spin), one, matRhoNew(spin))
+          c1(spin) = matrix_product_trace(mat_top(spin), matS(spin_SF))
+          if (inode == ionode) &
+               write(io_lun, '(4x,a,i1,") is ",f16.6)') &
+               trim(prefix)//" N_e(2) (spin=", spin, c1(spin)
+       end if
        ! note that N_e is printed without factor of two here even for
        ! spin un-polarised results.
        call free_temp_matrix(mat_bottom(spin))
@@ -812,7 +814,6 @@ contains
        matLSLSL(spin) = allocate_temp_matrix(Lrange, 0)
        mat_top(spin) = allocate_temp_matrix(Srange, 0)
        mat_bottom(spin) = allocate_temp_matrix(Srange, 0)
-       call my_barrier
        call matrix_product(matLS(spin), matL(spin), matLSL(spin), &
                            mult(LS_L_LSL))
        call matrix_product(matLSL(spin), matLS(spin), matLSLSL(spin), &
@@ -829,10 +830,12 @@ contains
             write(io_lun, '(4x,a,i1,") is  ",f16.6)') &
             trim(prefix)//" S.top (spin=", spin, tmp
        call matrix_sum(zero, mat_bottom(spin), one, matL(spin))
-       tmp = matrix_product_trace(matS(spin_SF), mat_bottom(spin))
-       if (inode == ionode .and. iprint_DM + min_layer >= 2) &
-            write(io_lun, '(4x,a,i1,") is  ",f16.6)') &
-            trim(prefix)//" N_e (spin=", spin, tmp
+       if (iprint_DM + min_layer >= 2) then
+          tmp = matrix_product_trace(matS(spin_SF), mat_bottom(spin))
+          if (inode == ionode) &
+               write(io_lun, '(4x,a,i1,") is  ",f16.6)') &
+               trim(prefix)//" N_e (spin=", spin, tmp
+       end if
        ! get the real mat_bottom for spin up
        call matrix_sum(one, mat_bottom(spin), -one, matLSL(spin))
        ! c1 and c2 calculated
@@ -852,7 +855,6 @@ contains
          trim(prefix)//" c_total, c1, c2 are ", c_total, c1, c2
     ! Shorten LSL and LSLSL to range L
     do spin = 1, nspin
-       call matrix_scale(zero, matRhoNew(spin))
        call matrix_sum(zero, matRhoNew(spin), -one, matLSLSL(spin))
        call matrix_sum(one, matRhoNew(spin), one + c_total, matLSL(spin))
        if (c_total < half) then
@@ -869,13 +871,15 @@ contains
     if (inode == ionode .and. iprint_DM + min_layer >= 3) &
          write(io_lun, '(4x,a,f16.6)') &
          trim(prefix)//" energy = ", energy_total
-    do spin = 1, nspin
-       call matrix_sum(zero, mat_top(spin), one, matRhoNew(spin))
-       tmp = matrix_product_trace(mat_top(spin), matS(spin_SF))
-       if (inode == ionode .and. iprint_DM + min_layer >= 3) &
-            write(io_lun, '(4x,a,i1,") is ",f16.6)') &
-            trim(prefix)//" N_e(2) (spin=", spin, tmp
-    end do ! spin
+    if (iprint_DM + min_layer >= 3) then
+       do spin = 1, nspin
+          call matrix_sum(zero, mat_top(spin), one, matRhoNew(spin))
+          tmp = matrix_product_trace(mat_top(spin), matS(spin_SF))
+          if (inode == ionode) &
+               write(io_lun, '(4x,a,i1,") is ",f16.6)') &
+               trim(prefix)//" N_e(2) (spin=", spin, tmp
+       end do ! spin
+    end if
 
     ! free temp matrices
     do spin = nspin, 1, -1

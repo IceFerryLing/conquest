@@ -663,7 +663,7 @@ contains
     ! Local variables
     integer :: nb, nsf1, point, stat, i, pot_flag, igrid, spin, exx_nit
     integer :: block_begin, block_orbitals
-    real(double) :: fften, electrons_tot, exx_tmp, temp_stress
+    real(double) :: fften, electrons_tot, exx_tmp, temp_stress, xc_density_dot
     logical     , dimension(4)    :: dump_pot
     real(double), dimension(:),   allocatable :: xc_epsilon ! energy_density of XC
     real(double), dimension(:),   allocatable :: h_potential
@@ -779,8 +779,16 @@ contains
             xc_energy   =xc_energy,  &
             x_energy    =x_energy    )
        delta_E_xc = dot(n_my_grid_points, xc_epsilon,1,density_wk_tot,1)
-       delta_E_xc = delta_E_xc - dot(n_my_grid_points,xc_potential(:,1),1,rho(:,1),1)
-       delta_E_xc = delta_E_xc - dot(n_my_grid_points,xc_potential(:,nspin),1,rho(:,nspin),1)
+       if (nspin == 1) then
+          xc_density_dot = dot(n_my_grid_points, xc_potential(:,1), 1, &
+                               rho(:,1), 1)
+          delta_E_xc = delta_E_xc - two * xc_density_dot
+       else
+          delta_E_xc = delta_E_xc - &
+               dot(n_my_grid_points, xc_potential(:,1), 1, rho(:,1), 1)
+          delta_E_xc = delta_E_xc - &
+               dot(n_my_grid_points, xc_potential(:,nspin), 1, rho(:,nspin), 1)
+       end if
        deallocate(density_wk, STAT=stat)
        deallocate(density_wk_tot, STAT=stat)
        if (stat /= 0) &
@@ -793,8 +801,16 @@ contains
             xc_energy   =xc_energy,         &
             x_energy    =x_energy)
        delta_E_xc = dot(n_my_grid_points, xc_epsilon,1,rho_tot,1)
-       delta_E_xc = delta_E_xc - dot(n_my_grid_points,xc_potential(:,1),1,rho(:,1),1)
-       delta_E_xc = delta_E_xc - dot(n_my_grid_points,xc_potential(:,nspin),1,rho(:,nspin),1)
+       if (nspin == 1) then
+          xc_density_dot = dot(n_my_grid_points, xc_potential(:,1), 1, &
+                               rho(:,1), 1)
+          delta_E_xc = delta_E_xc - two * xc_density_dot
+       else
+          delta_E_xc = delta_E_xc - &
+               dot(n_my_grid_points, xc_potential(:,1), 1, rho(:,1), 1)
+          delta_E_xc = delta_E_xc - &
+               dot(n_my_grid_points, xc_potential(:,nspin), 1, rho(:,nspin), 1)
+       end if
     end if
     call gsum(delta_E_xc)
     delta_E_xc = delta_E_xc * grid_point_volume
