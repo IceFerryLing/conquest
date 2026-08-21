@@ -22,6 +22,8 @@ NOLOCTIMERS_DIR = altver_noloctimers
 #Default settings (L.Tong 2012/08/29)
 MULT_KERN = default
 DIAG_DUMMY = 
+CUDA_F90_OBJS =
+CUDA_C_OBJS =
 
 #Include system-dependent variables
 ifneq ($(SYSTEM),)
@@ -56,13 +58,15 @@ include exx.obj
 
 #List of all object files
 NODE_OBJECTS = main.o datatypes_module.o numbers_module.o datestamp.o                   \
-               $(MATRIX_OBJS) $(COMM_OBJS) $(ODD_OBJS) $(OVERLAP_OBJS) $(ENERGY_OBJS)   \
+               $(CUDA_F90_OBJS) $(MATRIX_OBJS) $(CUDA_C_OBJS)                            \
+               $(COMM_OBJS) $(ODD_OBJS) $(OVERLAP_OBJS) $(ENERGY_OBJS)                   \
                $(IONICS_OBJS) $(FORCES_OBJS) $(SETGRID_NEW_OBJS) $(PAO2BLIP_OBJS)       \
                $(PS_TM_OBJS)  $(EXX_OBJS)
 SRCS = $(NODE_OBJECTS:.o=.f90) basic_types.f90 datatypes_module.f90 matrix_data_module.f90 numbers_module.f90 
 # List without datestamp (for dependencies)
 NODE_OBJECTS_NODS = main.o datatypes_module.o numbers_module.o                               \
-               $(MATRIX_OBJS) $(COMM_OBJS) $(ODD_OBJS) $(OVERLAP_OBJS) $(ENERGY_OBJS)   \
+               $(CUDA_F90_OBJS) $(MATRIX_OBJS) $(COMM_OBJS) $(ODD_OBJS) $(OVERLAP_OBJS) \
+               $(ENERGY_OBJS)                                                            \
                $(IONICS_OBJS) $(FORCES_OBJS) $(SETGRID_NEW_OBJS) $(PAO2BLIP_OBJS)       \
                $(PS_TM_OBJS)  $(EXX_OBJS)
 SRCS_NODS = $(NODE_OBJECTS_NODS:.o=.f90) basic_types.f90 datatypes_module.f90 matrix_data_module.f90 numbers_module.f90 
@@ -87,6 +91,9 @@ $(TARGET) : $(NODE_OBJECTS)
 %.o: %.f90
 	$(FC) $(COMPFLAGS) -c $<
 
+%.o: %.cu
+	$(NVCC) $(NVCCFLAGS) -c $< -o $@
+
 .f.o:
 	$(FC) $(COMPFLAGS) -c $<
 
@@ -94,6 +101,10 @@ $(TARGET) : $(NODE_OBJECTS)
 include deps.obj
 
 $(NODE_OBJECTS): 
+
+ifneq ($(strip $(CUDA_F90_OBJS)),)
+multiply_kernel_$(MULT_KERN).o: $(CUDA_F90_OBJS)
+endif
 
 initial_read_module.o:initial_read_module.f90 datestamp.o
 	$(FC) $(COMPFLAGS) -c $<

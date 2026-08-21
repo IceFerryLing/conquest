@@ -1,0 +1,39 @@
+FC = mpif90
+
+# CUDA/NVBLAS profile.  NVBLAS intercepts the DGEMM calls issued by
+# multiply_kernel_ompGemm and routes suitable calls to cuBLAS.  The CPU BLAS
+# remains linked as the fallback for routines and matrix sizes that NVBLAS
+# keeps on the host.
+CUDA_ROOT ?= /usr/local/cuda
+CPU_BLAS_LINK ?= -lblas
+
+OMPFLAGS = -fopenmp
+OMP_DUMMY =
+
+XC_LIBRARY = LibXC_v5
+XC_ROOT ?= /publicfs10/fs10-share/soft/share-soft/libxc/libxc-6.1.0/install
+XC_LIB = -L$(XC_ROOT)/lib -lxcf03 -lxc
+XC_COMPFLAGS = -I$(XC_ROOT)/include
+
+FFT_ROOT ?= /publicfs10/fs10-share/soft/share-soft/fftw/fftw-3.3.10-openmpi410-gcc14.2.0/install
+FFT_LIB = -L$(FFT_ROOT)/lib -lfftw3
+FFT_OBJ = fft_fftw3.o
+
+SCALAPACK_ROOT ?= /publicfs10/fs10-share/soft/share-soft/scalapack/2.2.0-gcc-14.2
+LAPACK_ROOT ?= /publicfs10/fs10-share/soft/share-soft/lapack/lapack-3.5.0
+SCALAPACK = -L$(SCALAPACK_ROOT)/lib -lscalapack
+BLAS = $(CPU_BLAS_LINK)
+NVBLAS = -L$(CUDA_ROOT)/lib64 -lnvblas
+
+LIBS = $(FFT_LIB) $(ELPA_LIB) $(XC_LIB) $(SCALAPACK) $(NVBLAS) $(BLAS) \
+       -lgfortran -lm -lpthread -ldl
+
+COMPFLAGS = -O3 -march=native -mtune=native -fallow-argument-mismatch -cpp \
+            $(OMPFLAGS) $(XC_COMPFLAGS) $(ELPA_INC) -I$(FFT_ROOT)/include
+LINKFLAGS = $(OMPFLAGS) -Wl,-rpath,$(CUDA_ROOT)/lib64 \
+            -Wl,-rpath,$(FFT_ROOT)/lib -Wl,-rpath,$(XC_ROOT)/lib \
+            -Wl,-rpath,$(SCALAPACK_ROOT)/lib
+
+MULT_KERN = ompGemm
+DIAG_DUMMY =
+ELPA_DUMMY = DUMMY

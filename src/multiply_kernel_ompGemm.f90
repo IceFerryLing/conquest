@@ -26,6 +26,10 @@
 !!
 module multiply_kernel
 
+#ifdef CONQUEST_USE_CUDA
+  use cuda_blas_module, only: conquest_dgemm
+#endif
+
   character(len=*), parameter :: kernel_id = "ompGemm"
 
 !!*****
@@ -166,7 +170,9 @@ contains
     integer :: naaddr, nbaddr, ncaddr
     real(double), allocatable, dimension(:,:) :: tempb, tempa, tempc
     integer :: sofar, maxlen, max2, prend1
+#ifndef CONQUEST_USE_CUDA
     external :: dgemm
+#endif
     ! OpenMP required indexing variables
     integer :: nd1_1st(at%mx_halo), nd2_1st(mx_absb)
 
@@ -236,8 +242,13 @@ contains
              end if ! End of if (j_in_halo /= 0)
           end do ! End of 1, nbnab
           if (sofar > 0) then
+#ifdef CONQUEST_USE_CUDA
+             call conquest_dgemm(nd1, sofar, nd3, 1.0_double, tempa, &
+                        nd1, tempb, nd3, zero, tempc, nd1)
+#else
              call dgemm('n', 'n', nd1, sofar, nd3, 1.0_double, tempa, &
                         nd1, tempb, nd3, zero, tempc, nd1)
+#endif
           end if
           sofar = 0
           ! Loop over B-neighbours of atom k
@@ -402,7 +413,9 @@ contains
     integer :: sofar, maxlen
 !    real(double), allocatable, dimension(:,:) :: store!(ndim3, ndim1)
     real(double), allocatable, dimension(:,:) :: tempb, tempc
+#ifndef CONQUEST_USE_CUDA
     external :: dgemm
+#endif
     ! OpenMP required indexing variables
     integer :: nd1_1st(at%mx_halo), nd2_1st(mx_absb)
 
@@ -481,8 +494,13 @@ contains
              end if
           end do
           if (sofar > 0) then
+#ifdef CONQUEST_USE_CUDA
+             call conquest_dgemm(nd3, nd1, sofar, 1.0_double, tempb, &
+                        nd3, tempc, maxlen, 1.0_double, a(nabeg:), nd3)
+#else
              call dgemm('n', 'n', nd3, nd1, sofar, 1.0_double, tempb, &
                         nd3, tempc, maxlen, 1.0_double, a(nabeg:), nd3)
+#endif
           end if
           deallocate(tempb, tempc)
        end do

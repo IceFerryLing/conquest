@@ -23,7 +23,7 @@ BLAS = $(AOCL_ROOT)/lib/libflame.so $(AOCL_ROOT)/lib/libblis.a
 
 LIBS = $(FFT_LIB) $(ELPA_LIB) $(XC_LIB) $(SCALAPACK) $(BLAS) -lgfortran -lm -lpthread -ldl
 
-COMPFLAGS = -O3 -march=znver5 -mtune=znver5 -fallow-argument-mismatch $(OMPFLAGS) $(XC_COMPFLAGS) $(ELPA_INC) -I$(AOCL_ROOT)/include
+COMPFLAGS = -O3 -march=znver5 -mtune=znver5 -fallow-argument-mismatch -cpp $(OMPFLAGS) $(XC_COMPFLAGS) $(ELPA_INC) -I$(AOCL_ROOT)/include
 LINKFLAGS = $(OMPFLAGS) -Wl,-rpath,$(AOCL_ROOT)/lib -Wl,-rpath,$(AOCC_ROOT)/lib -Wl,-rpath,$(XC_ROOT)/lib -Wl,-rpath,$(SCALAPACK_ROOT)/lib
 
 MULT_KERN = ompGemm
